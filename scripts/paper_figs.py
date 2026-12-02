@@ -10,6 +10,8 @@ plt.rcParams.update({"font.family": "serif", "font.serif": ["Nimbus Roman", "Lib
 STOP, SLOW, REG, MOVE = "#b9a7d6", "#c62828", "#e0a100", "#5f6b7a"
 d = next(x for x in json.load(open("fig_line9.json"))["dirs"] if x["terminus"] == "Roi Baudouin")
 S = [s for s in d["segments"] if not s["term"]]
+from microsegments.readable import t_crit
+TQ = t_crit(d["days"][0] - 1.0)   # 95 % intervals, Student quantile on days - 1
 sig = np.array([[e["lon"], e["lat"]] for e in json.load(open("fig_signals.json"))["elements"]])
 
 def xy(p):
@@ -62,7 +64,7 @@ for (key, v), n in zip(sel, range(9)):
                 ha="center", va="top", fontsize=6.5, linespacing=.95)
 for r in rows:
     a, b = r["x0"] - x0, r["x0"] - x0 + r["len"]
-    t, e = r["a"]["time"], 1.96 * r["a"]["se_time"]
+    t, e = r["a"]["time"], TQ * r["a"]["se_time"]
     c = STOP if r["stop_zone"] else SLOW if r["slow"] else MOVE
     if r["stop_zone"]:
         axs[1].axvspan(a, b, color=STOP, alpha=.35, lw=0, zorder=0)
@@ -116,7 +118,7 @@ sh = d["split"]; T = sum(sh.values())
 from matplotlib.patches import Patch
 from matplotlib.lines import Line2D
 H = [Patch(color=c, label=f"{n} {100 * sh[k] / T:.0f} %") for k, n, c in
-     (("stop", "stop areas", STOP), ("slow", "slow spots", SLOW), ("regulation", "termini, regulation (set aside)", REG), ("moving", "other time", MOVE)) if sh[k] > 0]
+     (("stop", "stop areas", STOP), ("slow", "slow spots", SLOW), ("regulation", "scheduled waiting", REG), ("moving", "other time", MOVE)) if sh[k] > 0]
 H += [Line2D([], [], color="#111", ls="--", lw=.7, label="typical pace"), Line2D([], [], color="#111", ls=":", lw=.7, label="twice typical"),
       Line2D([], [], color="#111", marker="^", ls="", ms=3.4, label="traffic light")]
 fig.legend(handles=H, loc="upper center", ncol=len(H), frameon=False, fontsize=7, handlelength=1.1, columnspacing=.8, handletextpad=.4)

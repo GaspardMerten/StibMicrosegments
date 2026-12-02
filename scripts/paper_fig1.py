@@ -62,10 +62,13 @@ for name, (x, y) in stops.items():
 am.text(.99, .005, "© OpenStreetMap contributors", transform=am.transAxes, ha="right", va="bottom", fontsize=5, color="#555")
 am.set_title("(a) Change per segment", fontsize=8.5, pad=3)
 
-# profile: speed along the route, with 95 % intervals; stop zones hatched out
+# profile: speed along the route, with 95 % intervals (Student quantile on days - 1); stop zones hatched out
+from microsegments.readable import t_crit
+def tq(side):
+    return t_crit(json.load(open("fig1_data.json"))["dirs"][0]["days"][0 if side == "a" else 1] - 1.0)
 def speed(s, side):
     v = s[side]
-    t, e = v["time"], 1.96 * v["se_time"]
+    t, e = v["time"], tq(side) * v["se_time"]
     return 3.6 * s["len"] / t, 3.6 * s["len"] / (t + e), 3.6 * s["len"] / max(t - e, t * .5)
 zones = []
 for s in seg:

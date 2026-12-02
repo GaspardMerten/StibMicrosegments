@@ -4,7 +4,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";")
 const SPEED = [[10, "#7f0000", "under 10"], [20, "#e8432e", "10 to 20"], [30, "#f5a300", "20 to 30"], [1e9, "#1a9850", "over 30 km/h"]];
 const CHANGE = {shorter: ["#1565c0", "less time after"], longer: ["#d7301f", "more time after"], not_detected: ["#555555", "no change detected"]};
 // where the time goes, period A: the order is the precedence of the backend's split
-const PART = {stop: ["#8e6cc0", "stop area"], regulation: ["#e0a100", "terminus or regulation, set aside"], slow: ["#c62828", "slow spot"], moving: ["#5f6b7a", "other"]};
+const PART = {stop: ["#8e6cc0", "stop area"], regulation: ["#e0a100", "scheduled waiting (terminus, regulation)"], slow: ["#c62828", "slow spot"], moving: ["#5f6b7a", "other"]};
 const part = s => s.stop_zone ? "stop" : s.reg || s.term ? "regulation" : s.slow ? "slow" : "moving";
 let data, sel, fitted, view = "time", seq = 0;
 const map = L.map("map", {zoomSnap: .25}).setView([50.87, 4.33], 13);
@@ -90,12 +90,12 @@ function detail() {
   if (!s) { el.innerHTML = "<p class='muted'>Click a segment.</p>"; return; }
   const head = `<h2>${esc(s.from)} → ${esc(s.to)}</h2><p class="muted">${fmt(s.len, 0)} m${s.stop_zone ? ", stop zone" : ""}</p>`;
   if (view === "time" && !unread(s)) {
-    el.innerHTML = head + `<p><span class="big">${fmt(s.a.time)} s</span> ± ${fmt(1.96 * s.a.se_time)} s per vehicle, ${PART[part(s)][1]}.<br>
+    el.innerHTML = head + `<p><span class="big">${fmt(s.a.time)} s</span> ± ${fmt((d.q ? d.q[0] : 1.96) * s.a.se_time)} s per vehicle, ${PART[part(s)][1]}.<br>
       ${fmt(s.a.time * 30 / s.len)} s per 30 m, against a typical ${fmt(d.typical)} s between stops.</p>`; return; }
   if (s.level === 2 || s.a.time == null) { el.innerHTML = head + "<p>The data cannot give this segment at the accepted error. Accept a larger error or add days.</p><br>"; return; }
   const words = {shorter: "Vehicles spend less time here after.", longer: "Vehicles spend more time here after.", not_detected: "No change detected. A smaller change may still exist.", too_few_days: `Too few days for a verdict (${data.min_days} needed in each period).`};
-  const row = (name, v, n) => `<tr><td>${name}</td><td>${v && v.time != null ? `${fmt(v.time)} ± ${fmt(1.96 * v.se_time)} s` : "–"}</td><td>${v && v.time ? fmt(3.6 * s.len / v.time) : "–"}</td><td>${n}</td></tr>`;
-  el.innerHTML = head + `<table><tr><th></th><th>Time per vehicle (95 %)</th><th>km/h</th><th>Days</th></tr>${row("Before", s.a, d.days[0])}${row("After", s.b, d.days[1])}</table>
+  const row = (name, v, n, q) => `<tr><td>${name}</td><td>${v && v.time != null ? `${fmt(v.time)} ± ${fmt(q * v.se_time)} s` : "–"}</td><td>${v && v.time ? fmt(3.6 * s.len / v.time) : "–"}</td><td>${n}</td></tr>`;
+  el.innerHTML = head + `<table><tr><th></th><th>Time per vehicle (95 %)</th><th>km/h</th><th>Days</th></tr>${row("Before", s.a, d.days[0], d.q ? d.q[0] : 1.96)}${row("After", s.b, d.days[1], d.q ? d.q[1] : 1.96)}</table>
   <div class="verdict" style="border-color:${(CHANGE[s.verdict] || ["#777"])[0]}">${words[s.verdict] || "No data on this segment after."}</div>`;
 }
 form.onsubmit = e => { e.preventDefault(); sel = null; load(false); };

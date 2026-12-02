@@ -102,7 +102,9 @@ def result(prep: dict, cq, target: float) -> dict:
         for r, x in zip(rows, slow):
             r["slow"] = bool(x)
         out.append({"direction": p["direction"], "terminus": p["names"][-1][1].title(), "segments": rows,
-                    "days": [va["days"], vb["days"]], "typical": _num(typical), "split": _split(rows)})
+                    "days": [va["days"], vb["days"]], "typical": _num(typical), "split": _split(rows),
+                    # 95 % half-width factors of each period (Student quantile on days - 1; normal below MIN_DAYS)
+                    "q": [_num(R.t_crit(n - 1.0)) if n >= R.MIN_DAYS else R.Z for n in (va["days"], vb["days"])]})
     return {"line": cq.line, "target": target, "query": cq.canonical(), "min_days": R.MIN_DAYS, "dirs": out}
 
 
