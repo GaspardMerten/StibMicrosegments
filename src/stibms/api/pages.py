@@ -29,6 +29,11 @@ def index():
     return _with_rev(STATIC / "index.html", "text/html; charset=utf-8")
 
 
+@router.get("/demo", include_in_schema=False)
+def demo():
+    return _with_rev(STATIC / "demo.html", "text/html; charset=utf-8")
+
+
 @router.get("/methode", include_in_schema=False)
 def methode():
     return RedirectResponse("/", status_code=301)

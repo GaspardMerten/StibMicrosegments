@@ -3,12 +3,13 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Query as Q, Request
 
-from .cache import Result, cache_control, cached_json, cached_run, compute_run, respond, table_response
+from .cache import HEAVY, SHORT_CACHE, Result, cache_control, cached_json, cached_run, compute_run, json_response, respond, table_response
 from .context import state
 from .params import compare_query, period, query
 
 router = APIRouter()
 TABLES = ("csv", "parquet")
+_PREP: dict = {}   # last /api/readable query's counts (one at a time, under HEAVY)
 
 
 def _period_result(kind: str, p, key: str, rows, **kw) -> Result:
@@ -109,3 +110,21 @@ def compare(request: Request, cq=Depends(compare_query)):
         except A.NotFound as e:
             raise HTTPException(404, str(e))
     return cached_json("compare", cq, compute, request)
+
+
+@router.get("/api/readable")
+def readable(request: Request, cq=Depends(compare_query), target: float = Q(0.1, ge=0.03, le=0.5)):
+    """Segments whose peak time per vehicle has a standard error within ``target`` of it on period A, and
+    period B on the same segments. Kept in memory only (no bucket copy)."""
+    from .. import analysis as A
+    from .. import demo
+    try:
+        with HEAVY:
+            # the slider asks many targets of one query: keep its loaded counts
+            if _PREP.get("key") != cq.key():
+                _PREP.clear()
+                _PREP.update(key=cq.key(), prep=demo.prepare(state.data, cq))
+            res = demo.result(_PREP["prep"], cq, round(target, 2))
+    except A.NotFound as e:
+        raise HTTPException(404, str(e))
+    return json_response(request, res, SHORT_CACHE)
