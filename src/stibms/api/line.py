@@ -113,8 +113,9 @@ def compare(request: Request, cq=Depends(compare_query)):
 
 
 @router.get("/api/readable")
-def readable(request: Request, cq=Depends(compare_query), target: float = Q(0.1, ge=0.03, le=0.5)):
-    """Segments whose peak time per vehicle has a standard error within ``target`` of it on period A, and
+def readable(request: Request, cq=Depends(compare_query), target: float = Q(0.2, ge=0.06, le=1.0)):
+    """Segments whose peak time per vehicle is within ``target`` of the truth with 95 % confidence (two standard
+    errors) on period A, and
     period B on the same segments. Kept in memory only (no bucket copy)."""
     from .. import analysis as A
     from .. import demo

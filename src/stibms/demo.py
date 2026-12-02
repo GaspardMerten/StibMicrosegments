@@ -74,11 +74,14 @@ def _terminus_links(net) -> set[str]:
     return set(net.links.filter(pl.col("from_name").is_in(names) | pl.col("to_name").is_in(names))["link_key"])
 
 
+Z95 = 2.0  # the threshold bounds the error at 95 % confidence: two standard errors
+
+
 def result(prep: dict, cq, target: float) -> dict:
     from microsegments import readable as R
     tau, out = prep["tau"], []
     for p in prep["dirs"]:
-        m, va = R.readable(*p["a"], p["len"], p["group"], tau, target)
+        m, va = R.readable(*p["a"], p["len"], p["group"], tau, target / Z95)
         vb = R.values(*p["b"], m.lab, p["len"], tau)
         # before / after flags of the direction, false discovery rate held at R.FDR (Welch t, Benjamini-Hochberg)
         flags = R.verdicts(va["time"], va["se_time"], vb["time"], vb["se_time"], va["days"], vb["days"])

@@ -26,7 +26,7 @@ td:first-child,th:first-child{text-align:left}td+td,th+th{white-space:nowrap}tbo
  <label>After<span class="dates"><input type="date" name="b1" value="2025-09-01" required><input type="date" name="b2" value="2025-10-31" required></span></label>
  <label>Direction<select id="dir"></select></label>
  <button>Load</button>
- <label>Error accepted: <b id="tv">±10 %</b><input type="range" id="target" min="3" max="30" step="1" value="10"></label>
+ <label>Error accepted (95 % confidence): <b id="tv">±20 %</b><input type="range" id="target" min="6" max="60" step="2" value="20"></label>
 </form>
 <div class="bar"><span class="views"><button type="button" data-view="time" aria-pressed="true">Where the time goes</button><button type="button" data-view="a" aria-pressed="false">Speed before</button><button type="button" data-view="b" aria-pressed="false">Speed after</button><button type="button" data-view="change" aria-pressed="false">What changed</button></span><span id="legend"></span><span id="count" class="muted">Choose a line.</span></div>
 <main><div id="map"></div><aside><div id="split"></div><div id="detail"></div><h2 id="rankname"></h2><table><thead id="rankhead"></thead><tbody class="rank" id="rank"></tbody></table></aside></main>
